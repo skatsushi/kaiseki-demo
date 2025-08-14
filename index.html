@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KAISEKI - Insight to Action OS (Production Demo)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React & ReactDOM -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <!-- Babel -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <style>
+    html.dark { color-scheme: dark; }
+    body { font-family: 'Inter', 'Noto Sans JP', sans-serif; background-color: #f7f8fa; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    html.dark body { background-color: #0f172a; }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    html.dark ::-webkit-scrollbar-track { background: #1e293b; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    html.dark ::-webkit-scrollbar-thumb { background: #475569; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    html.dark ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fadeIn { animation: fadeIn 0.3s ease-out forwards; }
+    
+    .kanban-column { min-height: 400px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    // =================================================================
+    // 0. 定数（プラットフォームと言語の拡充, ラベル化）
+    // =================================================================
+    // 主要プラットフォーム（本番相当でできる限り網羅）
+    const SUPPORTED_PLATFORMS = [
+      'X','Instagram','TikTok','YouTube','Facebook','Reddit','Weibo','Xiaohongshu',
+      'NaverCafe','NaverBlog','Google Maps','Tripadvisor','Yelp','Pinterest',
+      'Douyin','Baidu Tieba','LINE VOOM','Forum','Specialized Forum','Manual'
+    ];
+
+    // 言語コード -> 日本語ラベル
+    const LANGUAGE_LABELS = {
+      'ja':'日本語','en':'英語','zh-CN':'中国語（簡体字）','zh-TW':'中国語（繁体字）','ko':'韓国語',
+      'fr':'フランス語','de':'ドイツ語','es':'スペイン語','it':'イタリア語','pt':'ポルトガル語',
+      'ru':'ロシア語','vi':'ベトナム語','id':'インドネシア語','ms':'マレー語','th':'タイ語',
+      'tl':'タガログ語','fil':'フィリピノ語','ar':'アラビア語','hi':'ヒンディー語','tr':'トルコ語',
+      'nl':'オランダ語','sv':'スウェーデン語','fi':'フィンランド語','no':'ノルウェー語','da':'デンマーク語',
+      'pl':'ポーランド語','cs':'チェコ語','uk':'ウクライナ語','he':'ヘブライ語'
+    };
+    const SUPPORTED_LANGUAGE_CODES = Object.keys(LANGUAGE_LABELS);
+
+    const languageLabel = (code) => LANGUAGE_LABELS[code] || 'その他';
+
+    // =================================================================
+    // 1. 初期データ層（現実対応版）
+    // =================================================================
+    const initialInsights = [
+      { id: 'insight-001', platform: "X", language: "ja", user: "SakeLover22", text: "〇〇酒造の新しい純米大吟醸、フルーティーで最高！まるで白ワインみたい。", translated_text: "〇〇酒造の新しい純米大吟醸、フルーティーで最高！まるで白ワインみたい。", theme: "味・品質", sentiment: "positive", impact_score: 9.2, timestamp: "2025-08-15T10:30:00Z" },
+      { id: 'insight-002', platform: "Instagram", language: "en", user: "ArtisanPotteryFan", text: "Just received my order from △△ Pottery. The glaze is even more beautiful in person! The packaging was also very secure and elegant.", translated_text: "△△陶芸から注文品を受け取りました。釉薬は実物の方がさらに美しい！梱包も非常に安全でエレガントでした。", theme: "デザイン", sentiment: "positive", impact_score: 8.8, timestamp: "2025-08-15T09:45:00Z" },
+      { id: 'insight-003', platform: "Reddit", language: "en", user: "r/sake_enthusiast", text: "Has anyone tried the Junmai from XX Brewery? I'm thinking of pairing it with a cheese board. Any thoughts?", translated_text: "誰か〇〇酒造の純米酒を試したことある？チーズボードと合わせようと思ってるんだけど、どう思う？", theme: "味・品質", sentiment: "neutral", impact_score: 7.0, timestamp: "2025-08-14T22:10:00Z" },
+      { id: 'insight-004', platform: "Weibo", language: "zh-CN", user: "东京潮流", text: "这个滋贺县的清酒品牌最近在中国很火，包装设计非常有禅意。#日本清酒#", translated_text: "この滋賀県の日本酒ブランドは最近中国でとても人気で、パッケージデザインが非常に禅の趣があります。 #日本酒#", theme: "デザイン", sentiment: "positive", impact_score: 8.5, timestamp: "2025-08-14T18:00:00Z" },
+      { id: 'insight-005', platform: "TikTok", language: "th", user: "BKKFoodie", text: "เพิ่งลองสาเกจากชิงะ! รสชาติซับซ้อนดีนะ แต่แอบแพงไปนิดสำหรับที่ไทย", translated_text: "滋賀の日本酒を試したところ！複雑な味わいで良いけど、タイで買うには少し高いかな。", theme: "価格", sentiment: "negative", impact_score: 7.5, timestamp: "2025-08-13T22:30:00Z" },
+      { id: 'insight-006', platform: "Instagram", language: "ja", user: "HandmadeLover", text: "△△陶芸のオンラインストア、写真が綺麗だけど、もう少し器のサイズ感がわかるような写真があると嬉しいな。", translated_text: "△△陶芸のオンラインストア、写真が綺麗だけど、もう少し器のサイズ感がわかるような写真があると嬉しいな。", theme: "デザイン", sentiment: "neutral", impact_score: 6.8, timestamp: "2025-08-13T15:00:00Z" },
+      { id: 'insight-007', platform: "Forum", language: "fr", user: "Voyageur75", text: "J'ai essayé de réserver une visite à la brasserie 〇〇, mais leur site web n'est qu'en japonais. C'est dommage.", translated_text: "〇〇酒造の見学を予約しようとしましたが、ウェブサイトが日本語のみでした。残念です。", theme: "接客・体験", sentiment: "negative", impact_score: 8.9, timestamp: "2025-08-12T11:20:00Z" },
+      { id: 'insight-008', platform: "X", language: "en", user: "GlobalFoodie", text: "The umami in this soy sauce from Shiga is next level. How can I buy this in Europe?", translated_text: "この滋賀の醤油のうま味は異次元。ヨーロッパでこれを買うにはどうすればいい？", theme: "販路", sentiment: "positive", impact_score: 9.8, timestamp: "2025-08-11T19:55:00Z" },
+      { id: 'insight-009', platform: "NaverCafe", language: "ko", user: "SoolJjang", text: "최근에 마신 시가현 사케, 정말 부드러웠어요. 한국 음식과도 잘 어울릴 것 같아요. 직구 방법 아시는 분?", translated_text: "最近飲んだ滋賀県の日本酒、本当に滑らかでした。韓国料理ともよく合いそうです。個人輸入の方法を知っている方いますか？", theme: "販路", sentiment: "positive", impact_score: 9.1, timestamp: "2025-08-10T14:30:00Z" },
+      { id: 'insight-010', platform: "Specialized Forum", language: "de", user: "KeramikKunst", text: "Die Technik der Shigaraki-Keramik ist faszinierend, aber die hohen Versandkosten nach Deutschland sind ein Hindernis.", translated_text: "信楽焼の技術は魅力的ですが、ドイツへの高い送料が障壁になっています。", theme: "価格", sentiment: "negative", impact_score: 8.2, timestamp: "2025-08-09T12:00:00Z" },
+    ];
+    const initialProjectSettings = { name: "滋賀の地酒 海外展開プロジェクト", keywords: "〇〇酒造, Shiga Sake, △△ Pottery" };
+    const initialDataSources = [
+        { id: 'ds-01', type: 'keyword', value: '〇〇酒造' },
+        { id: 'ds-02', type: 'account', value: '@marumaru_sake' },
+        { id: 'ds-03', type: 'url', value: 'https://www.example-forum.com/sake-reviews' },
+    ];
+
+    // =================================================================
+    // 2. ユーティリティ
+    // =================================================================
+    const storage = {
+      load: (key, fallback) => { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch { return fallback; } },
+      save: (key, val) => { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} },
+    };
+    const uniq = (arr) => Array.from(new Set(arr));
+    const toCSV = (data) => {
+        const header = Object.keys(data[0]).join(',');
+        const rows = data.map(row => Object.values(row).map(val => `"${String(val).replace(/"/g, '""')}"`).join(','));
+        return [header, ...rows].join('\n');
+    };
+
+    // =================================================================
+    // 3. UIコンポーネント
+    // =================================================================
+    const Sidebar = ({ activeMenu, onMenuChange, isSidebarOpen, setIsSidebarOpen }) => {
+      // アイコン名は正しいクラス名で指定（ハイフン含む）
+      const menuItems = [
+        { key: 'dashboard', icon: 'house', name: 'ホーム' },
+        { key: 'insights', icon: 'magnifying-glass', name: 'インサイト・エクスプローラー' },
+        { key: 'actions', icon: 'kanban', name: 'アクションボード' },
+        { key: 'settings', icon: 'gear-six', name: '設定' }
+      ];
+      const sidebarClasses = `h-full w-64 bg-white dark:bg-slate-900 dark:border-r-slate-800 border-r border-gray-200 flex flex-col fixed top-0 left-0 z-40 transition-transform duration-300 ease-in-out ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`;
+      return (
+        <>
+          {isSidebarOpen && <div className="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden" onClick={() => setIsSidebarOpen(false)}></div>}
+          <div className={sidebarClasses}>
+            <div className="p-4 border-b border-gray-200 dark:border-slate-800 flex items-center space-x-3 h-16">
+              <i className="ph-bold ph-chart-bar-horizontal text-3xl text-indigo-500"></i>
+              <h1 className="text-xl font-bold text-gray-800 dark:text-white tracking-tighter">KAISEKI</h1>
+            </div>
+            <nav className="flex-1 p-4 space-y-1">
+              {menuItems.map((item) => (
+                <button key={item.key} onClick={() => { onMenuChange(item.key); setIsSidebarOpen(false); }} className={`w-full flex items-center justify-between space-x-3 px-3 py-2.5 rounded-lg text-base font-medium transition-colors ${activeMenu === item.key ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white'}`}>
+                  <div className="flex items-center space-x-3"><i className={`ph-bold ph-${item.icon} text-xl`}></i><span>{item.name}</span></div>
+                </button>
+              ))}
+            </nav>
+          </div>
+        </>
+      );
+    };
+
+    const InsightCard = ({ insight, onOpenDraft }) => {
+      const sentimentStyles = { positive: { borderColor: 'border-green-500', bgColor: 'bg-green-500/10', textColor: 'text-green-600 dark:text-green-400', icon: 'ph-trend-up' }, negative: { borderColor: 'border-red-500', bgColor: 'bg-red-500/10', textColor: 'text-red-600 dark:text-red-400', icon: 'ph-trend-down' }, neutral: { borderColor: 'border-gray-400 dark:border-slate-600', bgColor: 'bg-gray-500/10', textColor: 'text-gray-600 dark:text-slate-400', icon: 'ph-arrows-left-right' } };
+      const platformIcons = { 
+        X: { icon: 'ph-x-logo', color: 'text-gray-800 dark:text-white' },
+        Instagram: { icon: 'ph-instagram-logo', color: 'text-pink-600' },
+        TikTok: { icon: 'ph-tiktok-logo', color: 'text-black dark:text-white' },
+        YouTube: { icon: 'ph-youtube-logo', color: 'text-red-600' },
+        Facebook: { icon: 'ph-facebook-logo', color: 'text-blue-600' },
+        Reddit: { icon: 'ph-reddit-logo', color: 'text-orange-500'},
+        Weibo: { icon: 'ph-weibo-logo', color: 'text-red-500'},
+        Xiaohongshu: { icon: 'ph-book-open-text', color: 'text-rose-600'},
+        NaverCafe: { icon: 'ph-coffee', color: 'text-green-600'},
+        NaverBlog: { icon: 'ph-notebook', color: 'text-green-600'},
+        'Google Maps': { icon: 'ph-map-pin', color: 'text-emerald-600' },
+        Tripadvisor: { icon: 'ph-map-trifold', color: 'text-teal-600' },
+        Yelp: { icon: 'ph-seal-star', color: 'text-red-500' },
+        Pinterest: { icon: 'ph-pinterest-logo', color: 'text-red-600' },
+        Douyin: { icon: 'ph-tiktok-logo', color: 'text-black' },
+        'Baidu Tieba': { icon: 'ph-chats-circle', color: 'text-blue-500' },
+        'LINE VOOM': { icon: 'ph-video', color: 'text-green-600' },
+        Forum: { icon: 'ph-chats-circle', color: 'text-blue-600' }, 
+        'Specialized Forum': { icon: 'ph-books', color: 'text-purple-600' }, 
+        Manual: { icon: 'ph-user', color: 'text-gray-500' }
+      };
+      const style = sentimentStyles[insight.sentiment] || sentimentStyles.neutral;
+      const platform = platformIcons[insight.platform] || { icon: 'ph-question', color: 'text-gray-400' };
+      const langJP = languageLabel(insight.language);
+      return (
+        <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800 overflow-hidden transition-all hover:shadow-lg hover:-translate-y-1 flex flex-col animate-fadeIn">
+          <div className="p-5 flex-1">
+            <div className="flex justify-between items-start mb-3">
+              <div className="flex items-center space-x-2 text-sm text-gray-500 dark:text-slate-400"><i className={`ph-fill ${platform.icon} ${platform.color} text-lg`}></i><span>{insight.user}</span></div>
+              <div className={`flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${style.bgColor} ${style.textColor}`}><i className={`ph-bold ${style.icon} mr-1`}></i>{insight.sentiment}</div>
+            </div>
+            {insight.language !== 'ja' && (
+              <details className="group">
+                <summary className="cursor-pointer text-xs text-gray-400 dark:text-slate-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-400">原文（{langJP}）</summary>
+                <p className="text-gray-500 dark:text-slate-400 text-sm mt-1 bg-gray-50 dark:bg-slate-800 p-2 rounded-md">{insight.text}</p>
+              </details>
+            )}
+            <p className="text-gray-800 dark:text-slate-200 text-base leading-relaxed my-3">{insight.translated_text}</p>
+          </div>
+          <div className="p-5 mt-auto bg-gray-50/50 dark:bg-slate-800/50 border-t border-gray-100 dark:border-slate-800">
+            <div className="flex justify-between items-center text-sm mb-4">
+              <span className="inline-block bg-gray-200 dark:bg-slate-700 rounded-full px-3 py-1 text-xs font-semibold text-gray-700 dark:text-slate-300">#{insight.theme}</span>
+              <div className="flex items-center space-x-1 text-indigo-600 dark:text-indigo-400 font-bold"><i className="ph-bold ph-chart-line-up"></i><span>{insight.impact_score}</span></div>
+            </div>
+            <button onClick={() => onOpenDraft(insight)} className="w-full text-center text-sm font-semibold transition-colors rounded-lg flex items-center justify-center space-x-2 py-2.5 bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm dark:bg-indigo-500 dark:hover:bg-indigo-600"><i className="ph-bold ph-plus-circle"></i><span>アクションを作成</span></button>
+          </div>
+        </div>
+      );
+    };
+
+    const ActionCard = ({ action, onDragStart }) => (
+        <div draggable onDragStart={onDragStart} className="bg-white dark:bg-slate-800 p-4 rounded-lg shadow-sm border border-gray-200 dark:border-slate-700 mb-3 cursor-grab active:cursor-grabbing">
+            <p className="font-semibold text-gray-800 dark:text-slate-200 text-sm mb-2">{action.title}</p>
+            <div className="text-xs text-gray-500 dark:text-slate-400"><p>対象: {action.insight.user}</p><p>テーマ: {action.insight.theme}</p></div>
+        </div>
+    );
+
+    const KanbanColumn = ({ title, status, actions, onDrop, onDragOver }) => (
+        <div className="bg-gray-100 dark:bg-slate-800/50 rounded-xl p-4 kanban-column" onDrop={onDrop} onDragOver={onDragOver}>
+            <h3 className="font-bold text-gray-700 dark:text-slate-300 mb-4 px-2">{title} ({actions.length})</h3>
+            <div className="space-y-3">{actions.map(action => <ActionCard key={action.id} action={action} onDragStart={(e) => e.dataTransfer.setData('actionId', action.id)} />)}</div>
+        </div>
+    );
+    
+    // Hookを条件分岐の外に移動（Rules of Hooks対応）
+    const DraftModal = ({ isOpen, onClose, insight, onSave }) => {
+      const [draft, setDraft] = React.useState({ title: '', status: 'todo' });
+      const handleSave = () => { onSave({ ...draft, insight }); onClose(); };
+      if (!isOpen) return null;
+      return (
+        <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-lg mx-auto transform transition-all animate-fadeIn">
+            <div className="p-6 border-b border-gray-200 dark:border-slate-800 flex justify-between items-center"><h2 className="text-xl font-semibold text-gray-800 dark:text-white flex items-center"><i className="ph-bold ph-plus-circle text-indigo-500 mr-2"></i>新規アクションを作成</h2><button onClick={onClose} className="text-gray-400 hover:text-gray-600"><i className="ph-bold ph-x text-2xl"></i></button></div>
+            <div className="p-6 max-h-[70vh] overflow-y-auto space-y-4">
+              <div className="bg-gray-50 dark:bg-slate-800 p-4 rounded-lg"><p className="text-sm text-gray-500 dark:text-slate-400 mb-1">対象インサイト:</p><p className="text-gray-800 dark:text-slate-200 font-medium">"{insight?.translated_text}"</p></div>
+              <div><label className="text-sm font-medium text-gray-700 dark:text-slate-300">アクションタイトル</label><input value={draft.title} onChange={e => setDraft(p => ({...p, title: e.target.value}))} placeholder="例：英語のサイズガイドを追加する" className="mt-1 w-full px-3 py-2 border border-gray-300 dark:border-slate-700 rounded-md bg-white dark:bg-slate-900 text-gray-800 dark:text-slate-200" /></div>
+              <div><label className="text-sm font-medium text-gray-700 dark:text-slate-300">ステータス</label><select value={draft.status} onChange={e => setDraft(p => ({...p, status: e.target.value}))} className="mt-1 w-full px-3 py-2 border border-gray-300 dark:border-slate-700 rounded-md bg-white dark:bg-slate-900 text-gray-800 dark:text-slate-200"><option value="todo">未着手</option><option value="inprogress">進行中</option><option value="done">完了</option></select></div>
+            </div>
+            <div className="p-6 bg-gray-50 dark:bg-slate-800/50 border-t border-gray-200 dark:border-slate-800 flex justify-end space-x-3"><button onClick={onClose} className="px-5 py-2.5 bg-white dark:bg-slate-700 border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-slate-200 rounded-lg text-sm font-medium hover:bg-gray-50 dark:hover:bg-slate-600">キャンセル</button><button onClick={handleSave} className="px-5 py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600">アクションを作成</button></div>
+          </div>
+        </div>
+      );
+    };
+
+    // =================================================================
+    // 4. ページコンポーネント
+    // =================================================================
+    const DashboardPage = ({ insights, onWidgetClick, onOpenDraft }) => {
+      const topInsights = React.useMemo(() => [...insights].sort((a,b) => b.impact_score - a.impact_score).slice(0,3), [insights]);
+      const kpiData = { total: insights.length, positive: insights.filter(i => i.sentiment === 'positive').length, negative: insights.filter(i => i.sentiment === 'negative').length };
+      return (
+        <div>
+          <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-6">ホーム</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <button onClick={() => onWidgetClick('all')} className="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800 animate-fadeIn transition-transform hover:-translate-y-1"><div className="flex items-center space-x-3"><div className="p-3 rounded-full bg-blue-100 dark:bg-blue-500/10"><i className="ph-bold ph-lightbulb text-blue-600 dark:text-blue-400 text-xl"></i></div><div><p className="text-sm text-gray-500 dark:text-slate-400">総インサイト数</p><p className="text-2xl font-bold text-gray-800 dark:text-white">{kpiData.total}</p></div></div></button>
+            <button onClick={() => onWidgetClick('positive')} className="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800 animate-fadeIn transition-transform hover:-translate-y-1"><div className="flex items-center space-x-3"><div className="p-3 rounded-full bg-green-100 dark:bg-green-500/10"><i className="ph-bold ph-trend-up text-green-600 dark:text-green-400 text-xl"></i></div><div><p className="text-sm text-gray-500 dark:text-slate-400">ポジティブな声</p><p className="text-2xl font-bold text-gray-800 dark:text-white">{kpiData.positive}</p></div></div></button>
+            <button onClick={() => onWidgetClick('negative')} className="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800 animate-fadeIn transition-transform hover:-translate-y-1"><div className="flex items-center space-x-3"><div className="p-3 rounded-full bg-red-100 dark:bg-red-500/10"><i className="ph-bold ph-trend-down text-red-600 dark:text-red-400 text-xl"></i></div><div><p className="text-sm text-gray-500 dark:text-slate-400">要対応の課題</p><p className="text-2xl font-bold text-gray-800 dark:text-white">{kpiData.negative}</p></div></div></button>
+          </div>
+          <h3 className="text-xl font-bold text-gray-800 dark:text-white mb-4">注目インサイト</h3>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {topInsights.map(insight => <InsightCard key={insight.id} insight={insight} onOpenDraft={onOpenDraft} />)}
+          </div>
+        </div>
+      );
+    };
+
+    const InsightsListPage = ({ insights, onOpenDraft, initialFilters, setInitialFilters, onExport }) => {
+      const [filters, setFilters] = React.useState({ query: '', platforms: new Set(), languages: new Set(), sentiments: new Set(), theme: 'all' });
+      const available = React.useMemo(() => ({
+        platforms: SUPPORTED_PLATFORMS, // 固定の主要プラットフォームを提示
+        languages: [...SUPPORTED_LANGUAGE_CODES, 'other'], // 主要言語 + その他
+        themes: uniq(insights.map(i => i.theme)),
+      }), [insights]);
+
+      React.useEffect(() => { if (initialFilters) { setFilters(f => ({...f, ...initialFilters})); setInitialFilters(null); } }, [initialFilters]);
+      const toggleSetFilter = (key, value) => setFilters(f => { const newSet = new Set(f[key]); if (newSet.has(value)) newSet.delete(value); else newSet.add(value); return {...f, [key]: newSet}; });
+
+      const filteredInsights = React.useMemo(() => {
+          const q = filters.query.toLowerCase();
+          return insights.filter(i => {
+              if (q && !`${i.text} ${i.translated_text} ${i.user}`.toLowerCase().includes(q)) return false;
+              // プラットフォーム
+              if (filters.platforms.size && !filters.platforms.has(i.platform)) return false;
+              // 言語（"その他"対応）
+              if (filters.languages.size) {
+                const isSupported = SUPPORTED_LANGUAGE_CODES.includes(i.language);
+                const matchesLang = (isSupported && filters.languages.has(i.language)) || (!isSupported && filters.languages.has('other'));
+                if (!matchesLang) return false;
+              }
+              // 感情
+              if (filters.sentiments.size && !filters.sentiments.has(i.sentiment)) return false;
+              // テーマ
+              if (filters.theme !== 'all' && i.theme !== filters.theme) return false;
+              return true;
+          });
+      }, [insights, filters]);
+
+      return (
+        <div>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <h2 className="text-2xl font-bold text-gray-800 dark:text-white">インサイト・エクスプローラー</h2>
+            <button onClick={() => onExport(filteredInsights)} className="w-full sm:w-auto px-4 py-2 bg-white dark:bg-slate-700 border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-slate-200 rounded-lg text-sm font-medium hover:bg-gray-50 dark:hover:bg-slate-600 flex items-center justify-center space-x-2">
+              <i className="ph-bold ph-download-simple"></i><span>結果をCSVで出力</span>
+            </button>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-gray-200 dark:border-slate-800 shadow-sm mb-6 space-y-4">
+            <input value={filters.query} onChange={e => setFilters(f=>({...f, query: e.target.value}))} placeholder="キーワード検索...（原文・翻訳文・ユーザー名）" className="w-full px-4 py-2 border border-gray-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm text-gray-700 dark:text-slate-300">
+              {/* プラットフォーム */}
+              <div>
+                <h4 className="font-semibold mb-2">プラットフォーム</h4>
+                <div className="flex flex-col space-y-1 max-h-56 overflow-auto pr-1">
+                  {available.platforms.map(p => (
+                    <label key={p} className="flex items-center space-x-2">
+                      <input type="checkbox" className="rounded" checked={filters.platforms.has(p)} onChange={()=>toggleSetFilter('platforms', p)} />
+                      <span>{p}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {/* 言語（日本語ラベル・"その他"対応） */}
+              <div>
+                <h4 className="font-semibold mb-2">言語</h4>
+                <div className="flex flex-col space-y-1 max-h-56 overflow-auto pr-1">
+                  {available.languages.map(code => (
+                    <label key={code} className="flex items-center space-x-2">
+                      <input type="checkbox" className="rounded" checked={filters.languages.has(code)} onChange={()=>toggleSetFilter('languages', code)} />
+                      <span>{code === 'other' ? 'その他' : languageLabel(code)}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {/* 感情 */}
+              <div>
+                <h4 className="font-semibold mb-2">感情</h4>
+                <div className="flex flex-col space-y-1">
+                  {['positive','negative','neutral'].map(s => (
+                    <label key={s} className="flex items-center space-x-2">
+                      <input type="checkbox" className="rounded" checked={filters.sentiments.has(s)} onChange={()=>toggleSetFilter('sentiments', s)} />
+                      <span className="capitalize">{s}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {/* テーマ */}
+              <div>
+                <h4 className="font-semibold mb-2">テーマ</h4>
+                <select value={filters.theme} onChange={e=>setFilters(f=>({...f, theme: e.target.value}))} className="w-full p-2 border border-gray-300 dark:border-slate-700 rounded-md bg-white dark:bg-slate-900">
+                  <option value="all">全て</option>
+                  {available.themes.map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {filteredInsights.map(insight => <InsightCard key={insight.id} insight={insight} onOpenDraft={onOpenDraft} />)}
+          </div>
+        </div>
+      );
+    };
+
+    const ActionsPage = ({ actions, setActions }) => {
+        const handleDragOver = (e) => e.preventDefault();
+        const handleDrop = (e, newStatus) => { const actionId = e.dataTransfer.getData('actionId'); setActions(currentActions => currentActions.map(a => a.id === actionId ? { ...a, status: newStatus } : a)); };
+        const columns = { todo: actions.filter(a => a.status === 'todo'), inprogress: actions.filter(a => a.status === 'inprogress'), done: actions.filter(a => a.status === 'done') };
+        return(
+            <div>
+                <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-4">アクションボード</h2>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <KanbanColumn title="未着手" status="todo" actions={columns.todo} onDrop={(e) => handleDrop(e, 'todo')} onDragOver={handleDragOver} />
+                    <KanbanColumn title="進行中" status="inprogress" actions={columns.inprogress} onDrop={(e) => handleDrop(e, 'inprogress')} onDragOver={handleDragOver} />
+                    <KanbanColumn title="完了" status="done" actions={columns.done} onDrop={(e) => handleDrop(e, 'done')} onDragOver={handleDragOver} />
+                </div>
+            </div>
+        );
+    };
+
+    const SettingsPage = ({ insights, setInsights, setActions, dataSources, setDataSources, projectSettings, setProjectSettings, theme, setTheme }) => {
+        const handleReset = () => { if (confirm('すべてのデータが初期化されます。よろしいですか？')) { setInsights(initialInsights); setActions([]); setProjectSettings(initialProjectSettings); setDataSources(initialDataSources); alert('デモをリセットしました。'); } };
+        const [newSource, setNewSource] = React.useState({type: 'keyword', value: ''});
+        const handleAddSource = () => {
+            if (!newSource.value) return;
+            setDataSources(s => [...s, {...newSource, id: `ds-${Date.now()}`}]);
+            setNewSource({type: 'keyword', value: ''});
+        };
+        const handleAddManualInsight = () => {
+            const text = prompt("顧客の声（インサイト）を入力してください:");
+            if (text) {
+                const newInsight = { id: `insight-${Date.now()}`, platform: "Manual", language: "ja", user: "手動入力", text: text, translated_text: text, theme: "その他", sentiment: "neutral", impact_score: 5.0, timestamp: new Date().toISOString() };
+                setInsights(i => [newInsight, ...i]);
+                alert("インサイトを追加しました。");
+            }
+        };
+        return (
+            <div>
+                <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-6">設定</h2>
+                <div className="space-y-8 max-w-2xl">
+                    <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-gray-200 dark:border-slate-800">
+                        <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">データソース管理</h3>
+                        <p className="text-sm text-gray-600 dark:text-slate-400 mb-4">KAISEKIが監視するキーワードやWebサイトを登録します。</p>
+                        <div className="space-y-3 mb-4">
+                            {dataSources.map(ds => <div key={ds.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-slate-800 rounded-lg"><span className="text-sm font-mono text-gray-700 dark:text-slate-300">{ds.type}: {ds.value}</span><button onClick={() => setDataSources(s => s.filter(i => i.id !== ds.id))} className="text-gray-400 hover:text-red-500"><i className="ph-bold ph-trash"></i></button></div>)}
+                        </div>
+                        <div className="flex gap-2 flex-col sm:flex-row">
+                          <select value={newSource.type} onChange={e => setNewSource(s => ({...s, type: e.target.value}))} className="p-2 border border-gray-300 dark:border-slate-700 rounded-md bg-white dark:bg-slate-900">
+                            <option value="keyword">キーワード</option>
+                            <option value="account">アカウント</option>
+                            <option value="url">URL</option>
+                          </select>
+                          <input value={newSource.value} onChange={e => setNewSource(s => ({...s, value: e.target.value}))} placeholder="例: 〇〇酒造, @marumaru_sake" className="flex-1 px-3 py-2 border border-gray-300 dark:border-slate-700 rounded-md bg-white dark:bg-slate-900" />
+                          <button onClick={handleAddSource} className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700">追加</button>
+                        </div>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-gray-200 dark:border-slate-800">
+                        <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">手動インサイト登録</h3>
+                        <p className="text-sm text-gray-600 dark:text-slate-400 mb-4">オフラインで得た顧客の声などを手で追加します。</p>
+                        <button onClick={handleAddManualInsight} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700">インサイトを手動で追加</button>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-gray-200 dark:border-slate-800">
+                        <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">外観</h3>
+                        <div className="flex items-center justify-between"><span className="text-sm font-medium text-gray-700 dark:text-slate-300">ダークモード</span><button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${theme === 'dark' ? 'bg-indigo-600' : 'bg-gray-200'}` }><span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${theme === 'dark' ? 'translate-x-6' : 'translate-x-1'}`}/></button></div>
+                    </div>
+                    <div className="bg-red-50 dark:bg-red-500/10 p-6 rounded-xl border border-red-200 dark:border-red-500/20"><h3 className="text-lg font-semibold text-red-800 dark:text-red-300 mb-2">Danger Zone</h3><p className="text-sm text-red-700 dark:text-red-300/80 mb-4">この操作は元に戻せません。すべてのローカルデータが初期状態にリセットされます。</p><button onClick={handleReset} className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700">デモをリセットする</button></div>
+                </div>
+            </div>
+        );
+    };
+
+    // =================================================================
+    // 5. アプリケーション本体
+    // =================================================================
+    const App = () => {
+      const [theme, setTheme] = React.useState(() => storage.load('kaiseki_theme_v6', 'light'));
+      const [menu, setMenu] = React.useState('dashboard');
+      const [isSidebarOpen, setIsSidebarOpen] = React.useState(false);
+      const [insights, setInsights] = React.useState(() => storage.load('kaiseki_insights_v6', initialInsights));
+      const [actions, setActions] = React.useState(() => storage.load('kaiseki_actions_v6', []));
+      const [projectSettings, setProjectSettings] = React.useState(() => storage.load('kaiseki_settings_v6', initialProjectSettings));
+      const [dataSources, setDataSources] = React.useState(() => storage.load('kaiseki_datasources_v6', initialDataSources));
+      const [isDraftOpen, setIsDraftOpen] = React.useState(false);
+      const [selectedInsight, setSelectedInsight] = React.useState(null);
+      const [initialFilters, setInitialFilters] = React.useState(null);
+
+      React.useEffect(() => { if (theme === 'dark') { document.documentElement.classList.add('dark'); } else { document.documentElement.classList.remove('dark'); } storage.save('kaiseki_theme_v6', theme); }, [theme]);
+      React.useEffect(() => { storage.save('kaiseki_insights_v6', insights) }, [insights]);
+      React.useEffect(() => { storage.save('kaiseki_actions_v6', actions) }, [actions]);
+      React.useEffect(() => { storage.save('kaiseki_settings_v6', projectSettings) }, [projectSettings]);
+      React.useEffect(() => { storage.save('kaiseki_datasources_v6', dataSources) }, [dataSources]);
+
+      const openDraftModal = (insight) => { setSelectedInsight(insight); setIsDraftOpen(true); };
+      const saveAction = (newAction) => { setActions(prev => [...prev, { ...newAction, id: `action-${Date.now()}` }]); };
+      const handleWidgetClick = (filterType) => { let filters = {}; if (filterType === 'positive') filters = { sentiments: new Set(['positive']) }; else if (filterType === 'negative') filters = { sentiments: new Set(['negative']) }; setInitialFilters(filters); setMenu('insights'); };
+      const handleExport = (dataToExport) => {
+          if (dataToExport.length === 0) { alert('エクスポートするデータがありません。'); return; }
+          const csv = toCSV(dataToExport);
+          const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+          const link = document.createElement("a");
+          const url = URL.createObjectURL(blob);
+          link.setAttribute("href", url);
+          link.setAttribute("download", "kaiseki_export.csv");
+          link.style.visibility = 'hidden';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+      };
+
+      return (
+        <div className="flex min-h-screen">
+          <Sidebar activeMenu={menu} onMenuChange={setMenu} isSidebarOpen={isSidebarOpen} setIsSidebarOpen={setIsSidebarOpen} />
+          <div className="flex-1 lg:ml-64">
+              <button aria-label="メニューを開く" onClick={() => setIsSidebarOpen(true)} className="fixed top-4 left-4 z-20 p-2 bg-white dark:bg-slate-800 rounded-md shadow-md lg:hidden">
+                  <i className="ph-bold ph-list text-xl dark:text-white"></i>
+              </button>
+              <main className="p-4 sm:p-6 lg:p-8">
+                {menu === 'dashboard' && <DashboardPage insights={insights} onOpenDraft={openDraftModal} onWidgetClick={handleWidgetClick} />}
+                {menu === 'insights' && <InsightsListPage insights={insights} onOpenDraft={openDraftModal} initialFilters={initialFilters} setInitialFilters={setInitialFilters} onExport={handleExport} />}
+                {menu === 'actions' && <ActionsPage actions={actions} setActions={setActions} />}
+                {menu === 'settings' && <SettingsPage insights={insights} setInsights={setInsights} setActions={setActions} dataSources={dataSources} setDataSources={setDataSources} projectSettings={projectSettings} setProjectSettings={setProjectSettings} theme={theme} setTheme={setTheme} />}
+              </main>
+          </div>
+          <DraftModal isOpen={isDraftOpen} onClose={() => setIsDraftOpen(false)} insight={selectedInsight} onSave={saveAction} />
+        </div>
+      );
+    };
+
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+</html>
